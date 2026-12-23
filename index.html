@@ -124,6 +124,10 @@ a{color:var(--link);text-underline-offset:4px}
 .dest{margin:0;padding:0;flex-wrap:wrap;overflow:visible}.dest button{min-height:42px;padding:0 12px;font-size:15px}
 #dnote{min-height:0}.row2{grid-column:1}.dbox{grid-column:2;grid-row:1/3}
 .panel{grid-area:1/2/5/3;padding:22px 24px;grid-template-rows:auto minmax(380px,1fr) auto auto;align-content:stretch;overflow:auto}.frame{height:auto}}
+@media(min-width:1000px) and (max-width:1340px){
+.stage{grid-template-columns:minmax(0,1fr) 372px}.top nav{gap:16px;font-size:15px;white-space:nowrap}.top b{font-size:14px;white-space:nowrap}
+#tour{grid-template-columns:minmax(0,1fr);gap:10px}#tour .dbox,#tour .row2{grid-area:auto}#tour .dbox{gap:6px}#tour .dest{flex-wrap:nowrap;overflow-x:auto;margin-right:-32px;padding:2px 32px 2px 2px}
+#guide{grid-template-columns:minmax(210px,4fr) 9fr;gap:22px;padding-right:22px}.rank{column-gap:12px}.rank button{grid-template-columns:30px minmax(0,1fr) 66px;gap:8px}.plate b{font-size:34px}.rh h3{font-size:16px}.tog{font-size:14px}}
 @media(max-width:999px){.stage.finding .panel{order:9}.finding .tools{top:auto;bottom:10px;grid-auto-flow:column}#dnote{min-height:3.1em}.finding .intro h1{font-size:24px}.finding .intro p{display:none}}
 @media(max-width:420px){#chs button{font-size:13px}.pin.big{font-size:19px}.line>button{padding:0 14px}}
 </style>
@@ -258,11 +262,11 @@ a{color:var(--link);text-underline-offset:4px}
   <footer><a href="https://findmycar-94258426.tidc-greenparking.com/" target="_blank" rel="noopener noreferrer">正式尋車系統</a><a href="https://www.taichung.gov.tw/8868/8872/9962/957577">市府完工資訊</a><a href="https://www.taichung.gov.tw/3334303/post">智慧停車服務</a><a href="https://www.greenparking.com.tw/news/17">台灣國際案場介紹</a><a href="https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E4%B8%AD%E5%B8%82%E5%B8%82%E6%94%BF%E5%85%AC%E5%9C%92%E5%9C%B0%E4%B8%8B%E5%81%9C%E8%BB%8A%E5%A0%B4">Google 地圖與現場相片</a></footer>
 </section>
 
-<script src="plan.js?v=3"></script>
-<script src="site.js?v=3"></script>
+<script src="plan.js?v=4"></script>
+<script src="site.js?v=4"></script>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
 <script src="lib/RoomEnvironment.js"></script>
-<script src="scene.js?v=3"></script>
+<script src="scene.js?v=4"></script>
 </body>
 </html>

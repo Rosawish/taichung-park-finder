@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>市政公園地下停車場</title>
+<meta name="description" content="臺中市政公園地下停車場的 3D 智慧導覽與尋車展示原型。頁面右側嵌入停車場的尋車系統；填入查到的車格後，3D 樓層會暗下來，用光束連到各座梯廳與設備，算出步行距離，再從最近的梯廳帶路到車旁。另有 48 秒導覽、設備距離表、服務藍圖與案場資訊。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;600;800&family=Overpass:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0d1b30);--ink:light-dark(#11233f,#eaf1fb);--soft:light-dark(#4a5a72,#a9b9d0);--line:light-dark(#d3dae3,#2b3f5e);--panel:light-dark(#fff,#15294a);
+--blue:#0b4fc2;--deep:#083a93;--yellow:#ffc72c;--road:#2c3442;--night:#11233f;--link:light-dark(#0b4fc2,#8fbcff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Overpass,"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+h2{font-size:clamp(28px,4.4vw,46px);line-height:1.18;font-weight:800;text-wrap:balance}h3{font-size:20px;line-height:1.35;font-weight:800}
+.band{padding:clamp(48px,7vw,96px) max(16px,calc(50vw - 620px))}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
+a{color:var(--link);text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.stage{--sk:#11233f;--g:max(20px,calc(50vw - 780px));position:relative;display:grid;grid-template-columns:minmax(0,1fr);background:linear-gradient(#7fc0ea,#c5e3f1 46%,#fdeed6 82%);color:var(--sk)}
+.stage.night{--sk:#f4f8ff;background:linear-gradient(#0a1a3c,#253b72 52%,#6d5f92 88%)}
+.stage.finding,.stage.dim{--sk:#f4f8ff;background:radial-gradient(120% 90% at 40% 62%,#1c3570,#0b1a3d 58%,#071128)}
+.top{display:flex;align-items:center;gap:12px;padding:14px 16px 0;z-index:3}
+.p{width:44px;height:44px;flex:none;border-radius:9px;background:var(--blue);color:#fff;font:900 31px/47px Overpass,sans-serif;text-align:center;box-shadow:inset 0 0 0 2px var(--blue),inset 0 0 0 4px #fff}
+.top b{font-weight:800;line-height:1.25;font-size:15px}.top nav{margin-left:auto;display:none;gap:24px}.top nav a{color:inherit;text-decoration:none;font-weight:600;padding:10px 0}.top nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
+.cta{margin-left:auto;flex:none;background:var(--yellow);color:#11233f;font-weight:800;text-decoration:none;border-radius:10px;min-height:44px;padding:0 16px;display:inline-flex;align-items:center}
+.intro{padding:16px 16px 0;z-index:3;pointer-events:none}
+.intro h1{font-size:clamp(33px,4.3vw,58px);line-height:1.08;font-weight:800;max-width:9.2em}
+.intro p{margin-top:8px;max-width:25em;font-size:16px}
+.view{position:relative;height:min(118vw,56svh);min-height:340px;touch-action:pan-y;overflow:hidden}
+.view.full{touch-action:none}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline-offset:-4px;cursor:grab}
+.view canvas:active{cursor:grabbing}
+.load{position:absolute;inset:auto 16px 42% 16px;text-align:center;font-weight:600}
+.pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:14px;line-height:1;padding:7px 10px 6px;border-radius:7px;background:#fff;color:#11233f;box-shadow:0 2px 0 rgba(17,35,63,.28);will-change:transform;font-variant-numeric:tabular-nums}
+.pin::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:14px;margin-left:-1px;background:#fff}
+.pin.core{background:var(--blue);color:#fff;padding:6px 9px 5px;font-size:15px}.pin.core::after{background:var(--blue)}
+.pin.fac{background:#0c6a50;color:#fff}.pin.fac::after{background:#0c6a50}
+.pin.on{background:var(--yellow);color:#11233f}.pin.on::after{background:var(--yellow)}
+.pin.big{font-size:22px;padding:9px 13px 7px;font-weight:900;border-radius:9px}
+.pin.lvl{background:#11233f;color:#fff;font-size:16px}.pin.lvl::after{display:none}
+.finding .pin.core,.dim .pin.core{background:#123b86;box-shadow:inset 0 0 0 1.5px #6ea6ff}
+.sign{position:absolute;left:16px;top:12px;display:flex;gap:12px;align-items:center;background:var(--blue);color:#fff;border-radius:12px;padding:9px 16px 9px 10px;box-shadow:inset 0 0 0 2px var(--blue),inset 0 0 0 3.5px #fff;max-width:calc(100% - 84px)}
+.sign[hidden]{display:none}.sign svg{width:40px;height:40px;flex:none}.sign b{display:block;font-size:19px;line-height:1.25}.sign span{font-size:14px;line-height:1.3;display:block;font-variant-numeric:tabular-nums}
+.tools{position:absolute;right:12px;top:12px;display:grid;gap:6px;z-index:4}
+.tools button{width:48px;height:48px;border-radius:12px;background:#fff;color:#11233f;display:grid;place-items:center;font-size:13px;line-height:1;font-weight:700;padding:5px 0 4px;box-shadow:0 2px 0 rgba(17,35,63,.22)}
+.tools svg{width:22px;height:22px;display:block}.tools button[aria-pressed=true]{background:var(--blue);color:#fff}
+.dock{position:relative;z-index:3;background:var(--panel);color:var(--ink);padding:14px 16px 20px;display:grid;gap:14px}
+.finding #tour,.stage:not(.finding) #guide{display:none}
+.lane{display:grid;grid-template-columns:52px 1fr;gap:6px 12px;align-items:center}
+#play{width:52px;height:52px;border-radius:50%;background:var(--yellow);color:#11233f;display:grid;place-items:center}#play svg{width:24px;height:24px}
+.road{position:relative;height:40px;border-radius:8px;background:var(--road);overflow:hidden}
+.road::before{content:"";position:absolute;inset:19px 8px auto;height:2px;background:repeating-linear-gradient(90deg,#fff 0 12px,transparent 12px 22px);opacity:.6}
+.road i{position:absolute;inset:3px auto 3px 0;width:0;background:repeating-linear-gradient(90deg,var(--yellow) 0 12px,transparent 12px 22px) 8px 16px/100% 2px no-repeat,linear-gradient(var(--yellow),var(--yellow)) 0 0/100% 2px no-repeat,linear-gradient(var(--yellow),var(--yellow)) 0 100%/100% 2px no-repeat}
+.road u{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.28)}
+.road svg{position:absolute;top:8px;left:0;width:46px;height:24px;margin-left:-23px}
+.road input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.road:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+#chs{grid-column:2;display:grid}#chs button{padding:0;font-size:14px;font-weight:600;color:var(--soft);white-space:nowrap}
+#chs button[aria-current=true]{color:var(--ink);font-weight:800;box-shadow:inset 0 3px 0 var(--yellow)}
+#time{font-size:13px;color:var(--soft);text-align:center;font-variant-numeric:tabular-nums}
+.dest{display:flex;gap:8px;overflow-x:auto;margin-inline:-16px;padding:2px 16px 4px;scrollbar-width:none}
+.dest button{flex:none;border-radius:10px;border:1.5px solid var(--line);padding:0 14px;font-weight:600}
+.dest button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+#dnote{font-size:15px;line-height:1.55;min-height:3.1em}
+.segs{display:flex;justify-self:start;border-radius:10px;background:light-dark(#e8edf3,#0d1b30);padding:3px}.segs button{padding:0 14px;border-radius:8px;font-size:15px;font-weight:600;min-height:42px}.segs button[aria-pressed=true]{background:var(--night);color:#fff}
+:root[data-theme=dark] .segs button[aria-pressed=true]{background:var(--blue)}
+.row2{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--soft)}.row2 span{flex:1 1 200px}
+.dbox{display:grid;gap:10px;align-content:start}
+/* 光束導引結果 */
+#guide{background:#0a1734;color:#eef4ff}
+.ans{display:grid;gap:12px;align-content:start}
+.plate{display:inline-flex;align-items:stretch;justify-self:start;border-radius:10px;overflow:hidden;background:var(--yellow);color:#11233f;font-weight:900}
+.plate i{font-style:normal;background:#11233f;color:var(--yellow);font-size:24px;padding:0 13px;display:grid;place-items:center;box-shadow:inset 0 0 0 2.5px var(--yellow);border-radius:10px 0 0 10px}
+.plate b{font-size:42px;line-height:1;padding:12px 14px 4px}
+.ans h2{font-size:clamp(22px,2vw,27px);line-height:1.3}.ans p{font-size:15px;line-height:1.55;color:#bccbe8}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{border-radius:10px;padding:0 16px;font-weight:700;box-shadow:inset 0 0 0 1.5px #5673ab}.acts .go{background:var(--yellow);color:#11233f;box-shadow:none}
+.rank{display:grid;gap:4px 26px;align-content:start}
+.rank button{display:grid;grid-template-columns:30px minmax(0,1fr) 74px;gap:12px;align-items:center;text-align:left;padding:0 10px 0 6px;border-radius:9px;width:100%}
+.rank em{font:900 17px/31px Overpass,sans-serif;width:30px;height:30px;border-radius:7px;color:#fff;text-align:center;background:var(--c)}
+.rank u{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,#2d5cb4,#6fb0ff);width:var(--w);box-shadow:0 0 12px rgba(90,160,255,.45)}
+.rank span{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.rank small{display:block;font-size:13px;font-weight:600;color:#a9bbdd;line-height:1.3}
+.rank button:hover{background:#14264e}.rank button[aria-pressed=true]{background:#1a2f60}.rank button[aria-pressed=true] u{background:linear-gradient(90deg,#c98300,#ffd35c);box-shadow:0 0 16px rgba(255,190,46,.75)}.rank button[aria-pressed=true] span{color:#ffd35c}
+.rh{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;justify-content:space-between}.rh h3{font-size:17px}
+.tog{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}.tog input{width:20px;height:20px;accent-color:var(--yellow);margin:0}
+/* 尋車面板 */
+.panel{background:var(--blue);color:#fff;padding:22px 16px 26px;display:grid;gap:12px;align-content:start;z-index:3}
+.panel h2{font-size:27px}
+.frame{position:relative;height:520px;border-radius:14px;overflow:hidden;background:#24303f;box-shadow:0 0 0 3px #fff}
+.frame iframe{position:absolute;inset:0 auto 0 0;height:100%;border:0;display:block}
+.off{position:absolute;inset:0;padding:24px;display:grid;gap:12px;align-content:center;background:#fff;color:#11233f}.off[hidden]{display:none}.off b{font-size:20px;line-height:1.4}.off a{justify-self:start;background:#11233f;color:#fff;border-radius:10px;min-height:48px;padding:0 18px;display:inline-flex;align-items:center;font-weight:800;text-decoration:none}
+.fl{display:flex;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;font-size:14px;line-height:1.5}.fl a{color:#fff}
+.fl button{padding:0;min-height:0;text-decoration:underline;text-underline-offset:4px}
+.ask{display:grid;gap:10px;margin-top:6px}.ask label.t{font-weight:800;font-size:20px;line-height:1.35}
+.line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;background:#fff;border-radius:12px;padding:5px;color:#11233f;align-items:stretch}
+.line:focus-within{outline:3px solid var(--yellow);outline-offset:3px}
+.lv{display:flex;background:#e3eaf4;border-radius:8px;padding:3px}.lv label{position:relative;display:grid;place-items:center;min-width:44px;font-weight:900;font-size:18px;border-radius:6px;padding-top:2px}.lv input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}.lv label:has(:checked){background:#11233f;color:#fff}
+.line>input{border:0;background:none;outline:none;color:inherit;font-weight:900;font-size:23px;padding:6px 6px 2px 14px;text-transform:uppercase;min-height:50px;width:100%}.line>input::placeholder{color:#697a94;font-weight:700}
+.line>button{background:var(--yellow);font-weight:800;font-size:18px;border-radius:8px;padding:0 18px}
+#fmsg{font-size:15px;line-height:1.5}#fmsg:empty{display:none}.ans h2 span{display:inline-block}
+.tries{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;font-size:15px}.tries button{text-decoration:underline;text-underline-offset:4px;padding:0;font-weight:700}
+@media(min-width:1000px){
+.stage{height:min(100svh,1040px);min-height:820px;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 416px}
+.top{grid-area:1/1;padding:18px 32px 0 var(--g)}.top nav{display:flex}.cta{display:none}
+.intro{grid-area:2/1;padding:10px 32px 12px var(--g);display:flex;flex-wrap:wrap;align-items:end;gap:6px 32px}.intro h1{max-width:none;white-space:nowrap}.intro p{margin:0 0 5px;flex:1 1 300px}
+.view{grid-area:1/1/4/2;height:auto;min-height:0;margin-top:0}
+.finding .intro,.quiet .intro{opacity:0;visibility:hidden}.intro{transition:opacity .4s}
+.view::before{content:"";position:absolute;inset:0 0 auto;height:104px;background:linear-gradient(#7fc0ea 58%,rgba(127,192,234,0));z-index:1;pointer-events:none}.night .view::before{background:linear-gradient(#0a1a3c 58%,rgba(10,26,60,0))}.finding .view::before,.dim .view::before{background:linear-gradient(#081330 40%,rgba(8,19,48,0))}.pins{z-index:2}
+.tools{right:20px;top:auto;bottom:18px;grid-auto-flow:column}.sign{left:var(--g);top:82px;z-index:3}
+.dock{grid-area:4/1;padding:14px 32px 18px var(--g);grid-template-columns:1.15fr 1fr;gap:10px 36px}#guide{grid-template-columns:minmax(250px,5fr) 9fr;gap:36px}
+.rank{grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(4,auto)}
+.dest{margin:0;padding:0;flex-wrap:wrap;overflow:visible}.dest button{min-height:42px;padding:0 12px;font-size:15px}
+#dnote{min-height:0}.row2{grid-column:1}.dbox{grid-column:2;grid-row:1/3}
+.panel{grid-area:1/2/5/3;padding:22px 24px;grid-template-rows:auto minmax(380px,1fr) auto auto;align-content:stretch;overflow:auto}.frame{height:auto}}
+@media(max-width:999px){.stage.finding .panel{order:9}.finding .tools{top:auto;bottom:10px;grid-auto-flow:column}#dnote{min-height:3.1em}.finding .intro h1{font-size:24px}.finding .intro p{display:none}}
+@media(max-width:420px){#chs button{font-size:13px}.pin.big{font-size:19px}.line>button{padding:0 14px}}
+</style>
+<section class="stage" id="stage">
+  <header class="top"><span class="p" aria-hidden="true">P</span><b>TIDC 智慧停車服務應用<br>模型為展示原型</b>
+    <a class="cta" href="#finder">查我的車</a>
+    <nav aria-label="頁面"><a href="#far">設備距離</a><a href="#facts">案場資訊</a><a href="#blueprint">服務藍圖</a><a href="#limits">展示範圍</a></nav></header>
+  <div class="intro"><h1>市政公園地下停車場</h1><p>忘記車停哪裡，先查車格，再跟著光束從最近的梯廳下去。</p></div>
+  <div class="view" id="view">
+    <canvas id="gl" tabindex="0" aria-label="停車場 3D 模型，可拖曳旋轉，方向鍵也能轉動"></canvas>
+    <p class="load" id="load">正在搭建模型</p>
+    <div class="pins" id="pins"></div>
+    <div class="sign" id="sign" hidden><svg viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path id="arrow"/></svg><div><b id="s1"></b><span id="s2"></span></div></div>
+    <div class="tools" role="group" aria-label="視角">
+      <button id="tExplode" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l9 4-9 4-9-4zM3 12l9 4 9-4M3 18l9 4 9-4"/></svg>分解</button>
+      <button id="tPlan" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18v14H3zM9 5v14M15 5v14M3 12h18"/></svg>平面</button>
+      <button id="tNight" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14A8.5 8.5 0 0110 4a8.5 8.5 0 1010 10z"/></svg>夜景</button>
+      <button id="tReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 108-8H5M8 1L5 4l3 3"/></svg>重設</button>
+    </div>
+  </div>
+  <aside class="panel" id="finder" aria-label="尋車">
+    <h2>先查車停在哪一格</h2>
+    <div class="frame" id="frame"><iframe id="ff" title="台中市政公園尋車系統" src="https://findmycar-94258426.tidc-greenparking.com/" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <div class="off" id="off" hidden><b>這個預覽環境不允許嵌入外部網站</b><p>把網站放到自己的主機後，尋車系統就會直接顯示在這一格。現在可以先另開視窗查詢。</p><a href="https://findmycar-94258426.tidc-greenparking.com/" target="_blank" rel="noopener noreferrer">開啟尋車系統</a></div></div>
+    <div class="fl"><span>車號只送到尋車系統，這個網站看不到。</span><a href="https://findmycar-94258426.tidc-greenparking.com/" target="_blank" rel="noopener noreferrer">另開視窗</a></div>
+    <form class="ask" id="f" autocomplete="off">
+      <label class="t" for="code">填入查到的停放車格，看怎麼走</label>
+      <div class="line"><div class="lv" role="radiogroup" aria-label="樓層"><label><input type="radio" name="lv" id="lv1" value="1" checked>B1</label><label><input type="radio" name="lv" id="lv2" value="2">B2</label></div><input id="code" placeholder="例如 D-018" maxlength="20" spellcheck="false" autocapitalize="characters"><button>找路</button></div>
+      <p id="fmsg" role="status"></p>
+      <div class="tries"><span>先看示範</span><button type="button" data-v="B1 D-018">B1 D-018</button><button type="button" data-v="B1 A-006">B1 A-006</button><button type="button" data-v="B2 G-005">B2 G-005</button></div>
+    </form>
+  </aside>
+  <div class="dock" id="tour">
+    <div class="lane">
+      <button id="play" aria-label="播放完整導覽"><svg viewBox="0 0 24 24" fill="currentColor"><path id="pico" d="M7 4l13 8-13 8z"/></svg></button>
+      <div class="road" id="road"><i id="prog"></i>
+        <svg id="thumb" viewBox="0 0 46 24" aria-hidden="true"><path d="M5 5q0-3 4-3h27q7 0 8 10-1 10-8 10H9q-4 0-4-3z" fill="#ffc72c"/><path d="M29 4q5 3 5 8t-5 8l-5-2V6zM14 5l-4 2v10l4 2zM16 4h7v2h-7zM16 18h7v2h-7z" fill="#11233f"/><path d="M41 5l2 3M41 19l2-3" stroke="#fff" stroke-width="2"/></svg>
+        <input type="range" id="seek" min="0" max="48" step="0.1" value="0" aria-label="導覽進度，共 48 秒"></div>
+      <span id="time">00:00</span><div id="chs"></div>
+    </div>
+    <div class="dbox"><div class="dest" id="dest" role="group" aria-label="停好車要去哪裡"></div><p id="dnote" aria-live="polite"></p></div>
+    <div class="row2"><div class="segs" role="group" aria-label="觸控方式"><button id="mBrowse" aria-pressed="true">瀏覽模式</button><button id="mOperate" aria-pressed="false">操作模式</button></div><span id="mnote"></span></div>
+  </div>
+  <div class="dock" id="guide">
+    <div class="ans" aria-live="polite"><div class="plate"><i id="gL">B1</i><b id="gNo">D-018</b></div><div><h2 id="gH"></h2><p id="gP"></p></div>
+      <div class="acts"><button class="go" id="again" type="button">重播導引</button><button id="back" type="button">回到導覽</button></div></div>
+    <div><div class="rh"><h3>從車格走到各梯廳</h3><div><label class="tog"><input type="checkbox" id="onlyLift">我要搭電梯</label> &nbsp; <label class="tog"><input type="checkbox" id="showFac">照亮其他設備</label></div></div><div class="rank" id="rank"></div></div>
+  </div>
+</section>
+
+<style>
+.far{background:#0a1734;color:#fff}.far h2+p{margin-top:12px;max-width:46em;color:#c3d1ec}
+.far .g{display:grid;gap:28px 48px;margin-top:30px}
+.map{position:relative;aspect-ratio:120/75;overflow:hidden;border-radius:14px;background:#0f2148}
+.map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}.map canvas{filter:brightness(.42) saturate(.8)}
+.map svg text{font-family:Overpass,"Chiron GoRound TC","Noto Sans TC",sans-serif;font-weight:800}
+.ray{stroke-dasharray:3 5;animation:rr 1.2s linear infinite}@keyframes rr{to{stroke-dashoffset:-8}}
+.tb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.tb caption{text-align:left;font-weight:800;font-size:20px;padding-bottom:8px}.tb th{font-size:14px;font-weight:600;color:#a9bbdd;text-align:right;padding:6px 0}.tb th:first-child,.tb td:first-child{text-align:left}
+.tb td{border-top:1px solid #26396a;padding:9px 0;text-align:right;font-weight:700;line-height:1.35}.tb td:first-child small{display:block;font-weight:500;color:#a9bbdd;font-size:13px}.tb tr.on td{color:#ffd35c}
+.how{display:grid;gap:18px 40px;margin-top:26px}.how dt{font-weight:800;font-size:18px}.how dd{color:#c3d1ec;margin-top:3px;font-size:15px}
+@media(min-width:1000px){.far .g{grid-template-columns:minmax(0,8fr) minmax(0,5fr)}.how{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section class="band far" id="far">
+  <h2>這輛車離每個設備多遠</h2><p id="farP"></p>
+  <div class="g">
+    <div><div class="map" id="map"><canvas id="mapc" width="2400" height="1500"></canvas><svg id="maps" viewBox="-60 -37.5 120 75" role="img" aria-label="樓層平面，光束從車格連到各梯廳與設備"></svg></div>
+    <dl class="how"><div><dt>步行距離</dt><dd>從車格出發，沿場內車道找最短的路走到設備門口，再把每一段長度加起來。排名看這個數字。</dd></div><div><dt>直線距離</dt><dd>車格到設備的直線，也就是光束的長度。直線近不一定走得快，中間可能隔著一整排車。</dd></div><div><dt>設備在另一層</dt><dd>先走到最順的梯廳換樓層，再走到設備。上下樓的時間沒有算進去。</dd></div></dl></div>
+    <table class="tb"><caption id="tbc"></caption><thead><tr><th>設備</th><th>步行</th><th>直線</th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+</section>
+
+<style>
+.facts{background:var(--yellow);color:#11233f}
+.facts .n{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 20px;margin-top:34px}
+.facts .n b{display:block;font:900 clamp(54px,11.5vw,150px)/.8 Overpass,sans-serif;letter-spacing:-.035em;padding-top:.12em}
+.facts .n .w{grid-column:1/-1}.facts .n span{display:block;font-weight:800;font-size:18px;margin-top:6px}
+.sec{margin-top:44px;display:block;width:100%;height:auto}
+.facts dl{display:grid;gap:18px 40px;margin-top:28px}.facts dt{font-weight:800;font-size:18px}.facts dd{margin-top:2px}.facts a{color:#11233f}
+.src{margin-top:26px;font-size:15px}
+@media(min-width:900px){.facts .n{grid-template-columns:3fr 3fr 1.4fr}.facts .n .w{grid-column:auto}.facts dl{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:599px){.sec{width:170%;max-width:none}.sw{overflow-x:auto;margin-inline:-16px;padding-inline:16px}}
+</style>
+<section class="band facts" id="facts">
+  <h2>這座停車場的基本資料</h2>
+  <div class="n"><div><b>899</b><span>汽車格</span></div><div><b>400</b><span>機車格</span></div><div class="w"><b>8</b><span>座樓梯間，4 座有電梯</span></div></div>
+  <div class="sw"><svg class="sec" id="sec" viewBox="0 0 1200 300" role="img" aria-label="剖面示意：左側文心路與右側惠中路各有車道通往 B1，中央圓環有坡道通往 B1 與 B2"></svg></div>
+  <dl><div><dt>車輛從哪裡進出</dt><dd>文心路與惠中路。汽車二進一出，機車單進單出，入口設有柵欄。</dd></div>
+  <div><dt>有多大</dt><dd>地下 B1、B2 兩層，總樓地板面積 44,552 平方公尺。</dd></div>
+  <div><dt>無障礙怎麼走</dt><dd>公園中央圓環有無障礙坡道，可通往地下一、二樓。</dd></div>
+  <div><dt>找不到車怎麼辦</dt><dd>場內提供反向尋車服務，用車牌查詢停放位置。</dd></div></dl>
+  <p class="src">數字依臺中市政府 2014 年 11 月 25 日<a href="https://www.taichung.gov.tw/8868/8872/9962/957577">完工資訊</a>，現況請以現場為準。剖面圖為示意，未依比例。</p>
+</section>
+
+<style>
+.bp .in{max-width:44em;margin-top:14px;color:var(--soft)}
+.bp .t{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;margin:30px -16px 0;padding:0 16px 12px;scroll-padding-left:16px}
+.bp article{flex:0 0 min(80vw,300px);scroll-snap-align:start;padding-right:22px}
+.bp h3{position:relative;padding-top:42px;white-space:nowrap}
+.bp h3::before{content:"";position:absolute;left:0;right:-22px;top:6px;height:18px;background:linear-gradient(90deg,#fff 0 60%,transparent 60%) 6px 8px/24px 2px repeat-x var(--road)}
+.bp article:last-child h3::before{right:0}
+.bp h3::after{content:"";position:absolute;left:0;top:0;width:30px;height:30px;border-radius:7px;background:var(--blue);box-shadow:inset 0 0 0 2.5px #fff}
+.bp dl{margin-top:12px}.bp dl div{padding:11px 0;border-top:1px solid var(--line)}.bp dt{font-size:13px;color:var(--soft);line-height:1.4}.bp dd{line-height:1.5;font-weight:600}
+.bp .ck{background:var(--yellow);color:#11233f;border:0!important;padding:11px 12px!important;border-radius:8px}.bp .ck dt{color:#4b3c08}
+.bnav{display:flex;gap:8px;margin-top:6px}.bnav button{border:1.5px solid var(--line);border-radius:10px;padding:0 16px;font-weight:700}
+@media(min-width:1100px){.bp .t{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto repeat(5,auto);overflow:visible;margin-inline:0;padding-inline:0}
+.bp article{display:grid;grid-row:1/7;grid-template-rows:subgrid;padding-right:20px}.bp dl{display:contents}.bp h3{margin-bottom:12px}.bp h3::before{right:-20px}.bp article:last-child{padding-right:0}.bnav{display:none}}
+</style>
+<section class="band bp" id="blueprint">
+  <h2>一趟停車旅程，前後臺要準備什麼</h2>
+  <p class="in">六個階段由左到右走。後臺支援是待驗證的設計假設，不代表現行營運流程已全部整合；黃底是接下來要去現場確認的事。</p>
+  <div class="t" id="bpt" tabindex="0" aria-label="服務藍圖六個階段"></div>
+  <div class="bnav"><button id="bprev" type="button">上一階段</button><button id="bnext" type="button">下一階段</button></div>
+</section>
+
+<style>
+.lim{background:var(--night);color:#fff}.lim a{color:#ffd966}
+.lim .c{display:grid;gap:40px}
+.lim h2{margin-bottom:18px}.lim ul{display:grid;gap:12px;margin-top:20px}.lim li{padding-left:30px;position:relative}.lim li::before{content:"";position:absolute;left:0;top:7px;width:16px;height:12px;border:2.5px solid var(--yellow);border-bottom:0}
+.lim .no{display:inline-block;margin-top:24px;background:#d8232a;font-weight:800;font-size:19px;padding:10px 18px 9px;border-radius:9px;box-shadow:inset 0 0 0 2px #d8232a,inset 0 0 0 3.5px #fff}
+.lim footer{margin-top:52px;padding-top:22px;border-top:1px solid #3a5075;display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center}.lim footer a{display:inline-flex;align-items:center;min-height:44px}
+@media(min-width:900px){.lim .c{grid-template-columns:1fr 1fr;gap:72px}}
+</style>
+<section class="band lim" id="limits">
+  <div class="c">
+    <div><h2>尋車系統接到哪一步</h2><p>查詢畫面就是停車場的正式尋車系統，嵌在這個網站裡。兩邊的資料還沒有互通，所以查到的車格要自己填進來。要讓光束在查詢後自動出現，還需要營運方提供：</p>
+      <ul><li>查到車格時，由尋車系統通知這個網站</li><li>車格編號的正式寫法</li><li>現行的 B1、B2 樓層圖面與設備座標</li></ul></div>
+    <div><h2>模型能看到哪裡為止</h2><p>畫面是三維重建，不是現場錄影。周邊建物的造型與距離都經過簡化。</p>
+      <ul><li>B1 參照 2024 年 11 月民眾拍攝的告示牌</li><li>B2、車格座標、設施位置、梯廳編號與道路距離，尚未以正式圖面驗證</li><li>模型裡的車格數是示意，不等於實際 899 格；所有距離都照模型計算，不是現場量測</li></ul>
+      <p class="no">不得用於實地導航</p></div>
+  </div>
+  <footer><a href="https://findmycar-94258426.tidc-greenparking.com/" target="_blank" rel="noopener noreferrer">正式尋車系統</a><a href="https://www.taichung.gov.tw/8868/8872/9962/957577">市府完工資訊</a><a href="https://www.taichung.gov.tw/3334303/post">智慧停車服務</a><a href="https://www.greenparking.com.tw/news/17">台灣國際案場介紹</a><a href="https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E4%B8%AD%E5%B8%82%E5%B8%82%E6%94%BF%E5%85%AC%E5%9C%92%E5%9C%B0%E4%B8%8B%E5%81%9C%E8%BB%8A%E5%A0%B4">Google 地圖與現場相片</a></footer>
+</section>
+
+<script src="plan.js?v=1"></script>
+<script src="site.js?v=1"></script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/RoomEnvironment.js"></script>
+<script src="scene.js?v=1"></script>
+</body>
+</html>
